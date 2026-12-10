@@ -171,6 +171,8 @@ export class Sites {
   @Column('text')
   whatsapp_phone: string;
 
-  @OneToMany(() => Favorites, (favorites) => favorites.site)
+  @OneToMany(() => Favorites, (favorites) => favorites.site, {
+    cascade: ['remove'],
+  })
   favorites: Favorites[];
 }
