@@ -18,7 +18,6 @@ export class Favorites {
   site_id: number;
 
   @ManyToOne(() => Sites, (sites) => sites.favorites, {
-    cascade: true,
     onDelete: 'CASCADE',
   })
   @JoinColumn({ name: 'site_id' })
