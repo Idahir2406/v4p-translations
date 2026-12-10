@@ -136,7 +136,7 @@ export class TranslationEventsService {
     }
 
     const response = await this.deepseekClient.chat.completions.create({
-      model: 'deepseek-v4-flash',
+      model: 'deepseek-flash',
       messages: [
         {
           role: 'system',

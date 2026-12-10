@@ -533,7 +533,7 @@ export class TranslationsService {
     }
 
     const response = await this.deepseekClient.chat.completions.create({
-      model: 'deepseek-chat',
+      model: 'deepseek-flash',
       messages: [
         {
           role: 'system',
