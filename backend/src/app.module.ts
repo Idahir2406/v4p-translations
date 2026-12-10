@@ -16,7 +16,15 @@ import { FavoritesModule } from './favorites/favorites.module';
 
 @Module({
   imports: [
-    TypeOrmModule.forRoot(typeOrmConfig),
+    // Hostinger limita max_connections_per_hour=500 por usuario de BD.
+    // El default de Nest (9 reintentos cada 3 s) + restart del contenedor
+    // agota ese cupo en minutos si la BD falla al arrancar.
+    TypeOrmModule.forRoot({
+      ...typeOrmConfig,
+      retryAttempts: 3,
+      retryDelay: 30_000,
+      extra: { connectionLimit: 5 },
+    }),
     TranslationsModule,
     TranslationTablesModule,
     LanguagesModule,
