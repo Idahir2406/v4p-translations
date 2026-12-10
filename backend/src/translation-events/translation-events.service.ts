@@ -42,11 +42,22 @@ export class TranslationEventsService {
     if (envs.ENVIRONMENT === 'development') {
       return;
     }
-    const pendingEvents = await this.translationEventRepository.find({
+    // Primero los pendientes; los que fallaron antes solo llenan el cupo sobrante,
+    // así un error permanente nunca bloquea textos nuevos.
+    const pending = await this.translationEventRepository.find({
       where: { status: 'pending' },
       order: { id: 'ASC' },
       take: limit,
     });
+    const retryable =
+      pending.length < limit
+        ? await this.translationEventRepository.find({
+            where: { status: 'error' },
+            order: { updated_at: 'ASC' },
+            take: limit - pending.length,
+          })
+        : [];
+    const pendingEvents = [...pending, ...retryable];
 
     if (pendingEvents.length === 0) {
       return {
@@ -102,22 +113,26 @@ export class TranslationEventsService {
         const processed = await this.translationEventRepository.preload({
           id: event.id,
           status: 'processed',
+          error_content: null,
         });
         if (processed) {
           await this.translationEventRepository.save(processed);
         }
         processedEvents += 1;
       } catch (error) {
-        const errored = await this.translationEventRepository.preload({
-          id: event.id,
-          status: 'error',
-        });
-        if (errored) {
-          await this.translationEventRepository.save(errored);
-        }
-        errors += 1;
         const message = error instanceof Error ? error.message : 'Error desconocido';
+        errors += 1;
         this.logger.error(`Error procesando evento ${event.id}: ${message}`);
+        try {
+          // update() siempre escribe, así updated_at rota el orden de reintentos.
+          await this.translationEventRepository.update(event.id, {
+            status: 'error',
+            error_content: message.slice(0, 60_000),
+          });
+        } catch (saveError) {
+          const saveMessage = saveError instanceof Error ? saveError.message : String(saveError);
+          this.logger.error(`No se pudo guardar el error del evento ${event.id}: ${saveMessage}`);
+        }
       }
     }
 

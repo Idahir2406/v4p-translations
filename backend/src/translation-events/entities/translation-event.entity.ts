@@ -24,6 +24,10 @@ export class TranslationEvent {
   @Column({default: 'pending'})
   status: string;
 
+  /** Motivo del último fallo; se limpia al procesarse bien. */
+  @Column('text', { nullable: true })
+  error_content: string | null;
+
 
   @CreateDateColumn()
   created_at: Date;
